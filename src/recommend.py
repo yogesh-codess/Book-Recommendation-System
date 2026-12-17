@@ -9,8 +9,14 @@ def load_model(path: str):
         return pickle.load(f)
 
 def recommend_for_user(model: dict, user_id: int, top_n: int = 10) -> List[Tuple[int, float]]:
-    # ... your existing implementation ...
-    pass  # Keep your original implementation here
+    if top_n <= 0 or user_id not in model.get("user_map", {}):
+        return []
+    idx = model["user_map"][user_id]
+    scores = np.asarray(model["user_factors"][idx] @ model["item_components"])
+    seen = model.get("interactions", {}).get(user_id, set())
+    pairs = [(bid, float(score)) for bid, score in zip(model["item_ids"], scores)
+             if bid not in seen and np.isfinite(score)]
+    return sorted(pairs, key=lambda pair: (-pair[1], pair[0]))[:top_n]
 
 def find_similar_books_by_book(model: dict, target_book_id: int, top_n: int = 10) -> List[Tuple[int, float]]:
     """Find similar books with robust error handling"""
@@ -18,7 +24,7 @@ def find_similar_books_by_book(model: dict, target_book_id: int, top_n: int = 10
         item_map = model.get("item_map", {})
         item_ids = model.get("item_ids", [])
         
-        if not item_map or not item_ids:
+        if not item_map or len(item_ids) == 0 or top_n <= 0:
             return []
             
         if target_book_id not in item_map:
@@ -58,7 +64,7 @@ def find_similar_books_by_book(model: dict, target_book_id: int, top_n: int = 10
 
 def lookup_books(books_df: pd.DataFrame, q: str, max_results: int = 10) -> pd.DataFrame:
     q_lower = q.lower()
-    sub = books_df[books_df["title"].str.lower().str.contains(q_lower, na=False)]
+    sub = books_df[books_df["title"].str.lower().str.contains(q_lower, na=False, regex=False)]
     if sub.empty:
         titles = books_df["title"].dropna().unique().tolist()
         matches = get_close_matches(q, titles, n=max_results, cutoff=0.5)
