@@ -14,8 +14,11 @@ def evaluate(ratings, max_users=2000, max_items=2000, k=10):
         ["user_id", "book_id"], keep="first")
     cut = int(len(ratings) * .8)
     train, test = ratings.iloc[:cut], ratings.iloc[cut:]
-    users = train.user_id.value_counts().head(max_users).index
-    items = train.book_id.value_counts().head(max_items).index
+    # Resolve equal-frequency IDs explicitly, independent of hash/group order.
+    users = train.user_id.value_counts().sort_index().sort_values(
+        ascending=False, kind="stable").head(max_users).index
+    items = train.book_id.value_counts().sort_index().sort_values(
+        ascending=False, kind="stable").head(max_items).index
     train = train[train.user_id.isin(users) & train.book_id.isin(items)]
     u = {v: i for i, v in enumerate(users)}
     b = {v: i for i, v in enumerate(items)}
