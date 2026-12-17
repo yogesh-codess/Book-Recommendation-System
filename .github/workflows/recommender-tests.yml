@@ -15,3 +15,16 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install numpy==1.26.4 pandas==2.2.3 scipy==1.13.1 scikit-learn==1.5.2
       - run: python -m unittest discover -s tests -v
+
+      - name: Evaluate public Goodbooks-10k ratings
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: |
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/zygmuntz/goodbooks-10k/master/ratings.csv -o "$RUNNER_TEMP/ratings.csv"
+          sha256sum "$RUNNER_TEMP/ratings.csv"
+          python -m src.evaluate --ratings "$RUNNER_TEMP/ratings.csv" | tee evaluation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goodbooks-evaluation
+          path: evaluation.json
