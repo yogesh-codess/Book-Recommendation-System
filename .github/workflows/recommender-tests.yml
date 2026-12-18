@@ -1,0 +1,30 @@
+name: Recommender tests
+on:
+  pull_request:
+  push:
+    branches: [master, upgrade/recommender-validation]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==1.26.4 pandas==2.2.3 scipy==1.13.1 scikit-learn==1.5.2
+      - run: python -m unittest discover -s tests -v
+
+      - name: Evaluate public Goodbooks-10k ratings
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: |
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/zygmuntz/goodbooks-10k/master/ratings.csv -o "$RUNNER_TEMP/ratings.csv"
+          echo "1ee8a97172bd6d97147a30d9cfb3029ac240bd27ba2aa9365981c051c65113f8  $RUNNER_TEMP/ratings.csv" | sha256sum --check --strict
+          python -m src.evaluate --ratings "$RUNNER_TEMP/ratings.csv" | tee evaluation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goodbooks-evaluation
+          path: evaluation.json
