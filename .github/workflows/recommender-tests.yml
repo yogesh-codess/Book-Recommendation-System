@@ -22,7 +22,7 @@ jobs:
           OMP_NUM_THREADS: '1'
         run: |
           curl --fail --location --retry 3 https://raw.githubusercontent.com/zygmuntz/goodbooks-10k/master/ratings.csv -o "$RUNNER_TEMP/ratings.csv"
-          sha256sum "$RUNNER_TEMP/ratings.csv"
+          echo "1ee8a97172bd6d97147a30d9cfb3029ac240bd27ba2aa9365981c051c65113f8  $RUNNER_TEMP/ratings.csv" | sha256sum --check --strict
           python -m src.evaluate --ratings "$RUNNER_TEMP/ratings.csv" | tee evaluation.json
       - uses: actions/upload-artifact@v4
         with:
